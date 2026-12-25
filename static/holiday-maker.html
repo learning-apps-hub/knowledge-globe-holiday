@@ -1,0 +1,52 @@
+<!doctype html>
+<!--
+Knowledge Globe. Copyright (c) 2026 the owner of Knowledge Globe. All rights reserved.
+You may use this site in your browser. No licence is granted to copy, change, publish or redistribute
+its code, text or design, in whole or in part, without written permission.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-dbq910Su+UwZTJcMGcnLGKNcwdvbemOt1DvFtVrRxrA='; style-src 'self' 'sha256-Pm9CbqLhx/cZfWE3F0/thdZ62edRHr7u38VGYTHM+og='; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Gift links</title>
+<style>:root{color-scheme: light dark;--bg: #f6f8fc;--fg: #14203a;--muted: #56627a;--line: #c9d3e6;--accent: #a3162a;--box: #fff}@media (prefers-color-scheme: dark){:root{--bg: #0b1428;--fg: #eef3ff;--muted: #a9b6d3;--line: #2c3c60;--accent: #ff8a8a;--box: #13203c}}body{margin: 0;background: var(--bg);color: var(--fg);font: 16px/1.5 system-ui,sans-serif}main{max-width: 560px;margin: 0 auto;padding: 24px 16px 48px}h1{margin: 0 0 4px;font-size: 24px}p.lead{margin: 0 0 20px;color: var(--muted)}label{display: block;margin: 16px 0 6px;font-weight: 600}input,select{box-sizing: border-box;width: 100%;min-height: 44px;padding: 8px 12px;border: 1px solid var(--line);border-radius: 10px;background: var(--box);color: var(--fg);font: inherit}small{display: block;margin-top: 4px;color: var(--muted)}.row{display: flex;gap: 8px;margin-top: 20px;flex-wrap: wrap}button,a.btn{min-height: 44px;padding: 0 18px;border: 0;border-radius: 22px;background: var(--accent);color: #fff;font: 600 16px/44px system-ui,sans-serif;text-decoration: none;cursor: pointer}a.btn.quiet,button.quiet{background: transparent;color: var(--fg);border: 1px solid var(--line)}output{display: block;margin-top: 20px;padding: 12px;border: 1px solid var(--line);border-radius: 10px;background: var(--box);overflow-wrap: anywhere;font: 14px/1.45 ui-monospace,monospace}#who{margin: 20px 0 0;font-weight: 600;overflow-wrap: anywhere}#who + output{margin-top: 8px}.err{color: var(--accent);font-weight: 600}[hidden]{display: none !important}</style>
+</head>
+<body>
+<main>
+<h1>Gift links</h1>
+<p class="lead">One link per person. The names and their Book Editor link travel inside the link; nothing is stored
+anywhere.</p>
+<form id="f" novalidate>
+<label for="names">Names on the card</label>
+<input id="names" maxlength="80" required placeholder="Mia and Leo" autocomplete="off">
+<small>Up to 80 letters. They are written on the card.</small>
+<label for="book">Their Book Editor sign-in link</label>
+<input id="book" type="url" required placeholder="https://book-editor.download/signin/#i=…" autocomplete="off">
+<label for="lang">Language</label>
+<select id="lang"><option value="en">English</option><option value="zh">中文</option><option value="pl">Polski</option></select>
+<div class="row"><button type="submit">Make the link</button></div>
+</form>
+<p id="err" class="err" role="alert" hidden></p>
+<div id="done" hidden>
+<p id="who"></p>
+<output id="out"></output>
+<small id="says" hidden></small>
+<small id="note"></small>
+<small id="note2" hidden></small>
+<small id="where" hidden>This link opens this test copy, on the home network only.</small>
+<div class="row">
+<button id="copy" type="button">Copy</button>
+<a id="try" class="btn quiet" target="_blank" rel="noopener">Try it here</a>
+</div>
+</div>
+</main>
+<script type="module">import{giftFault,makeGift,readGift,santaKeys}from "./holiday.js?v=92";const $=(id)=> document.getElementById(id);const NOTE={en:"This link signs that person in. Send it only to them.",zh:"这个链接会直接登录对方的账号。请只发给本人。",pl:"Ten link loguje tę osobę. Wyślij go tylko do niej.",};const ONCE="This link signs that person in, and it works once. Send it only to them. If you try it first, stop before “Open my books”.";const FAULT={names:"Type the names for the card.",link:"This is not a Book Editor sign-in link. It starts with https://book-editor.download/signin/",site:"This link is from another copy of Book Editor. Use the one that starts with https://book-editor.download/signin/",cut:"This sign-in link is not whole. Copy it again: all of it, and nothing after it.",};const recorded=fetch("./holiday/voice/index.json?v=92").then((r)=>(r.ok ? r.json():null)).catch(()=> null);const clear=()=>{$("err").hidden=$("done").hidden=true;$("out").textContent="";$("try").removeAttribute("href");};$("f").addEventListener("input",clear);$("f").addEventListener("submit",(event)=>{event.preventDefault();clear();const fault=giftFault($("names").value,$("book").value);if(fault){$("err").textContent=FAULT[fault];$("err").hidden=false;$(fault==="names"? "names":"book").focus();return;}
+const token=makeGift($("names").value,$("book").value);const site=new URL("../",location.href);const link=`${site.origin}${site.pathname}?lang=${$("lang").value}#?gift=${token}`;$("where").hidden=site.hostname.endsWith(".github.io");$("out").textContent=link;const lang=$("lang").value;$("note2").hidden=!(lang in NOTE)|| lang==="en";$("note2").textContent=NOTE[lang]|| "";$("note2").lang=lang;const gift=readGift(token);$("who").textContent=`For ${gift.names} · ${$("lang").selectedOptions[0].textContent}`;$("note").textContent=gift.printed ? NOTE.en:ONCE;$("says").hidden=true;recorded.then((clips)=>{if(!clips || $("out").textContent !==link)return;$("says").textContent=santaKeys(lang,gift.names).some((key)=> clips.santa?.[lang]?.[key])
+? "Santa has a recording of these names and says them.":"Santa has no recording of these names. They are on the card only.";$("says").hidden=false;});$("try").href=link;$("done").hidden=false;$("copy").textContent="Copy";});$("copy").addEventListener("click",async()=>{const link=$("out").textContent;try{await navigator.clipboard.writeText(link);if($("out").textContent===link)$("copy").textContent="Copied";}
+catch{getSelection().selectAllChildren($("out"));$("copy").textContent="Selected: copy it";}
+});
+</script>
+</body>
+</html>
